@@ -25,7 +25,7 @@ def data_dir() -> Path:
     """Writable folder for history, logs and preview cache.
 
     Source runs keep using <project>/data; the packaged app uses
-    %LOCALAPPDATA%\Sapu PC so data survives updates and isn't written
+    %LOCALAPPDATA%/Sapu PC so data survives updates and isn't written
     into a temporary extraction folder.
     """
     if is_frozen():
