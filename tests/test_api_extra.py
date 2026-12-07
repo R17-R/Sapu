@@ -76,9 +76,10 @@ def test_scan_lists_files_and_summary(client, sample_tree):
     assert resp.status_code == 200
     data = resp.json()
     assert data["root_path"] == str(sample_tree)
-    assert isinstance(data["items"], list)
-    assert len(data["items"]) >= 1
-    assert data["summary"]["total_files"] >= 3
+    names = sorted(Path(item["path"]).name for item in data["items"])
+    assert names == ["a.txt", "b.log", "c.txt"]
+    assert data["summary"]["total_files"] == 3
+    assert [Path(f["path"]).name for f in data["folders"]] == ["sub"]
 
 
 def test_scan_missing_folder_returns_400(client, tmp_path):
