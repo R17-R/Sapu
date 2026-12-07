@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FolderSweep</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script>
+    try {
+      const t = localStorage.getItem("fs-theme");
+      if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+    } catch (_) {}
+  </script>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Toolbar -->
+    <header class="toolbar">
+      <div class="switcher">
+        <button id="btn-switcher" class="btn btn-outline switcher-btn" aria-haspopup="menu" aria-expanded="false">
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 3.5h4.2l1.4 1.5h6.9v7.5H1.75z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+          <span id="switcher-label">Choose folder</span>
+          <svg class="ico ico-caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div id="switcher-menu" class="menu hidden" role="menu"></div>
+      </div>
+
+      <input id="folder-path-input" class="path-input" type="text" spellcheck="false"
+             placeholder="Folder path, e.g. C:\download" aria-label="Folder path" />
+      <button id="btn-browse" class="btn btn-outline">Browse</button>
+      <button id="btn-scan" class="btn btn-primary">Scan</button>
+
+      <div class="toolbar-spacer"></div>
+
+      <label class="search">
+        <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <input id="search-input" type="text" placeholder="Filter files…" spellcheck="false" aria-label="Filter files" />
+        <kbd>Ctrl F</kbd>
+      </label>
+
+      <div class="settings-wrap">
+        <button id="btn-settings" class="btn btn-outline btn-icon-only" title="Scan settings" aria-haspopup="dialog" aria-expanded="false">
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.5v1.8M8 12.7v1.8M14.5 8h-1.8M3.3 8H1.5M12.6 3.4l-1.3 1.3M4.7 11.3l-1.3 1.3M12.6 12.6l-1.3-1.3M4.7 4.7 3.4 3.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        </button>
+        <div id="settings-popover" class="popover hidden" role="dialog" aria-label="Scan settings">
+          <div class="pop-section">
+            <label class="check-row"><input id="opt-recursive" type="checkbox" checked /> Include subfolders</label>
+            <label class="check-row"><input id="opt-duplicates" type="checkbox" checked /> Find duplicates</label>
+            <label class="check-row"><input id="opt-hidden" type="checkbox" /> Show hidden files</label>
+          </div>
+          <div class="pop-section">
+            <div class="pop-label">Thresholds</div>
+            <label class="num-row"><span>Installers older than</span><span class="num-field"><input id="cfg-installer-age" type="number" min="1" max="3650" value="30" /> days</span></label>
+            <label class="num-row"><span>Unzipped archives older than</span><span class="num-field"><input id="cfg-archive-age" type="number" min="1" max="3650" value="7" /> days</span></label>
+            <label class="num-row"><span>Large file size</span><span class="num-field"><input id="cfg-large-mb" type="number" min="1" max="102400" value="100" /> MB</span></label>
+            <label class="num-row"><span>Untouched for</span><span class="num-field"><input id="cfg-stale-age" type="number" min="1" max="3650" value="90" /> days</span></label>
+            <label class="num-row"><span>Screenshots older than</span><span class="num-field"><input id="cfg-screenshot-age" type="number" min="1" max="3650" value="60" /> days</span></label>
+            <label class="num-row"><span>Always keep files newer than</span><span class="num-field"><input id="cfg-grace-days" type="number" min="0" max="365" value="7" /> days</span></label>
+          </div>
+          <div class="pop-section pop-row">
+            <span>Theme</span>
+            <div class="seg" role="radiogroup" aria-label="Theme">
+              <button type="button" data-theme-choice="light">Light</button>
+              <button type="button" data-theme-choice="dark">Dark</button>
+            </div>
+          </div>
+          <div class="pop-footer">
+            <button id="btn-apply-rescan" class="btn btn-primary btn-sm">Apply and rescan</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Body -->
+    <div class="body" id="body">
+      <!-- Sidebar -->
+      <nav class="sidebar" id="sidebar" aria-label="Views">
+        <div class="side-label">Views</div>
+        <button class="nav-item active" data-view="all"><span class="dot dot-none"></span><span class="nav-name">All files</span><span class="nav-count" id="count-all"></span></button>
+        <button class="nav-item" data-view="unneeded"><span class="dot dot-red"></span><span class="nav-name">Likely unneeded</span><span class="nav-count" id="count-unneeded"></span></button>
+        <button class="nav-item" data-view="review"><span class="dot dot-amber"></span><span class="nav-name">Worth a look</span><span class="nav-count" id="count-review"></span></button>
+        <button class="nav-item" data-view="duplicates"><span class="dot dot-none"></span><span class="nav-name">Duplicates</span><span class="nav-count" id="count-duplicates"></span></button>
+        <button class="nav-item" data-view="folders"><span class="dot dot-none"></span><span class="nav-name">Folders</span><span class="nav-count" id="count-folders"></span></button>
+        <button class="nav-item" data-view="history"><span class="dot dot-none"></span><span class="nav-name">History</span><span class="nav-count"></span></button>
+
+        <div class="side-label side-label-gap" id="categories-label">Categories</div>
+        <div id="category-list"></div>
+      </nav>
+
+      <!-- Center -->
+      <main class="center" id="center">
+        <!-- First launch -->
+        <section id="empty-state" class="empty-state">
+          <div class="empty-inner">
+            <h1>Pick a folder to look through</h1>
+            <p class="muted">Nothing is deleted without asking. Anything you remove goes to the Recycle Bin.</p>
+            <div id="empty-folders" class="empty-folders"></div>
+            <button id="btn-empty-browse" class="empty-row empty-browse">
+              <span class="empty-row-name">Browse for another folder…</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Scanning -->
+        <section id="scanning-state" class="scanning-state hidden">
+          <div class="spinner" aria-hidden="true"></div>
+          <div id="scanning-text">Scanning…</div>
+        </section>
+
+        <!-- Results -->
+        <section id="results" class="results hidden">
+          <div class="strip">
+            <div id="strip-summary" class="strip-summary"></div>
+            <button id="btn-select-unneeded" class="link-btn"></button>
+          </div>
+
+          <div id="list-scroll" class="list-scroll" tabindex="-1">
+            <!-- File table -->
+            <table id="files-table" class="files-table">
+              <thead>
+                <tr>
+                  <th class="c-check"><input id="chk-all" type="checkbox" aria-label="Select all shown" /></th>
+                  <th class="c-name sortable" data-sort="name">Name<span class="sort-ind"></span></th>
+                  <th class="c-size sortable" data-sort="size">Size<span class="sort-ind"></span></th>
+                  <th class="c-age sortable" data-sort="age">Age<span class="sort-ind"></span></th>
+                  <th class="c-note">Note</th>
+                </tr>
+              </thead>
+              <tbody id="files-tbody"></tbody>
+            </table>
+
+            <!-- Other views render here -->
+            <div id="alt-view" class="alt-view hidden"></div>
+
+            <div id="list-empty" class="list-empty hidden"></div>
+          </div>
+
+          <!-- Contextual action bar -->
+          <div id="action-bar" class="action-bar" aria-hidden="true">
+            <div class="action-summary"><strong id="sel-count">0 selected</strong><span class="sep">·</span><span id="sel-size" class="num">0 B</span>
+              <button id="btn-clear-sel" class="link-btn link-muted">Clear</button></div>
+            <div class="action-buttons">
+              <button id="btn-organize" class="btn btn-outline">Sort into folders</button>
+              <button id="btn-delete" class="btn btn-danger">Move to Recycle Bin</button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Preview -->
+      <aside id="preview" class="preview hidden" aria-label="Preview">
+        <div class="preview-head">
+          <div class="preview-titles">
+            <div id="preview-title" class="preview-title"></div>
+            <div id="preview-meta" class="preview-meta"></div>
+          </div>
+          <button id="btn-close-preview" class="icon-btn" title="Close (Esc)" aria-label="Close preview">
+            <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div id="preview-stage" class="preview-stage"></div>
+        <div id="preview-note" class="preview-note hidden"></div>
+        <div class="preview-foot">
+          <button id="btn-preview-select" class="btn btn-outline">Select</button>
+          <button id="btn-preview-open" class="btn btn-outline">Open file</button>
+          <button id="btn-preview-reveal" class="btn btn-outline">Show in folder</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Confirm dialog -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <h2 id="modal-title"></h2>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div class="modal-foot">
+        <button id="modal-cancel" class="btn btn-outline">Cancel</button>
+        <button id="modal-confirm" class="btn btn-danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Context menu -->
+  <div id="ctx-menu" class="menu ctx-menu hidden" role="menu"></div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+pw_*.log
+_backup_v0.2/
+build/
+dist/
+*.spec.bak
+tools/qwen_overnight/runs/

@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "roboto",
+        "createdAt": "2026-12-07T18:13:00.098Z",
+        "reason": "Specified by the project's ui_ux_design_v0.3.md (bundled Roboto for offline use); fonts already shipped in frontend/fonts"
+      }
+    ]
+  }
+}
