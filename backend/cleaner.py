@@ -20,9 +20,10 @@ from backend.categorizer import (
     CATEGORY_VIDEOS,
 )
 from backend.config import is_protected_path
+from backend.paths import data_dir
 from backend.scanner import validate_scan_path
 
-DEFAULT_HISTORY_PATH = Path(__file__).resolve().parent.parent / "data" / "cleanup_history.json"
+DEFAULT_HISTORY_PATH = data_dir() / "cleanup_history.json"
 
 ORGANIZE_FOLDER_MAP: dict[str, str] = {
     CATEGORY_DOCUMENTS: "_Documents",

@@ -14,8 +14,9 @@ from pathlib import Path
 import uvicorn
 
 from backend.main import app, set_webview_window
+from backend.paths import data_dir
 
-LOG_FILE = Path(__file__).resolve().parent / "data" / "app.log"
+LOG_FILE = data_dir() / "app.log"
 
 
 def _ensure_stdio() -> None:
@@ -34,7 +35,7 @@ def _show_error_dialog(message: str) -> None:
         ctypes.windll.user32.MessageBoxW(
             None,
             message,
-            "FolderSweep Startup Error",
+            "Sapu PC could not start",
             0x10,  # MB_ICONERROR
         )
     except Exception:
@@ -76,7 +77,7 @@ def _start_server(port: int) -> uvicorn.Server:
 def main() -> None:
     _ensure_stdio()
 
-    parser = argparse.ArgumentParser(description="FolderSweep — PC Folder Cleanup App")
+    parser = argparse.ArgumentParser(description="Sapu PC — folder cleanup for Windows")
     parser.add_argument(
         "--web",
         action="store_true",
@@ -93,7 +94,7 @@ def main() -> None:
         raise RuntimeError("Local backend server failed to start.")
 
     if args.web:
-        print(f"FolderSweep running at {base_url}")
+        print(f"Sapu PC running at {base_url}")
         webbrowser.open(base_url)
         try:
             while True:
@@ -105,7 +106,7 @@ def main() -> None:
     import webview
 
     window = webview.create_window(
-        title="FolderSweep v0.3",
+        title="Sapu PC",
         url=base_url,
         width=1320,
         height=840,
@@ -125,5 +126,5 @@ if __name__ == "__main__":
         _ensure_stdio()
         err_text = traceback.format_exc()
         print(err_text, file=sys.stderr, flush=True)
-        _show_error_dialog(f"FolderSweep failed to start:\n\n{err_text}")
+        _show_error_dialog(f"Sapu PC failed to start:\n\n{err_text}")
         sys.exit(1)

@@ -1,6 +1,8 @@
-# FolderSweep — PC Folder Cleanup App
+# Sapu PC
 
-A native Windows desktop utility for scanning folders like `C:\download` or `Downloads`, categorizing files, detecting exact duplicates, and safely moving unneeded files to the Windows Recycle Bin.
+*Sapu* means "broom" in Indonesian. Sapu PC (formerly FolderSweep) is a folder cleanup app for Windows.
+
+A Windows desktop app for scanning folders like `C:\download` or `Downloads`, categorizing files, detecting exact duplicates, and safely moving unneeded files to the Windows Recycle Bin.
 
 ## Features
 - **Native Desktop Window** powered by `pywebview` (Edge WebView2) + FastAPI.

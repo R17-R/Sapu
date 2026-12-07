@@ -18,9 +18,10 @@ from fastapi.responses import Response, StreamingResponse
 from PIL import Image, ImageDraw, ImageFont
 
 from backend.config import is_protected_path
+from backend.paths import data_dir
 from backend.scanner import validate_scan_path
 
-DEFAULT_PREVIEW_CACHE_DIR = Path(__file__).resolve().parent.parent / "data" / "preview_cache"
+DEFAULT_PREVIEW_CACHE_DIR = data_dir() / "preview_cache"
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".bmp", ".ico", ".tif", ".tiff"}
 PILLOW_CONVERT_IMAGE_EXTS = {".tif", ".tiff"}

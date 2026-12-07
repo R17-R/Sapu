@@ -21,8 +21,9 @@ from backend.previewer import (
 from backend.recommender import analyze_scan
 from backend.scanner import scan_directory, validate_scan_path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-FRONTEND_DIR = BASE_DIR / "frontend"
+from backend.paths import resource_dir
+
+FRONTEND_DIR = resource_dir() / "frontend"
 
 # Optional reference to active pywebview window for native folder dialog
 _active_window: Any = None
@@ -73,7 +74,7 @@ class RevealRequest(BaseModel):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="FolderSweep — PC Folder Cleanup", version="0.3.0")
+    app = FastAPI(title="Sapu PC", version="0.3.0")
 
     if FRONTEND_DIR.exists():
         app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
