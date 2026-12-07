@@ -15,7 +15,12 @@ A Windows desktop app for scanning folders like `C:\download` or `Downloads`, ca
 - **Auto-Organize**: Preview and move top-level files into category subfolders (`_Documents`, `_Images`, etc.) without overwriting existing files.
 - **Safety Guardrails**: Sends deletions to the Windows Recycle Bin (`send2trash`), blocks OS system folders (`C:\Windows`, `Program Files`, drive roots), and logs every action to `data/cleanup_history.json`.
 
-## Running the App
+## Download / build the Windows app
+Double-click `build_exe.bat`. It produces `dist\SapuPC.exe`, a single file you can copy anywhere and run.
+The packaged app keeps its history and logs in `%LOCALAPPDATA%\Sapu PC`.
+It needs Microsoft Edge WebView2, which comes with Windows 10 and 11.
+
+## Running from source
 Double-click `run.bat`, or run from PowerShell:
 
 ```powershell

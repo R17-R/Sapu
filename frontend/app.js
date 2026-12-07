@@ -440,7 +440,7 @@
 
     document.querySelectorAll(".nav-item").forEach((b) => {
       const v = b.dataset.view;
-      b.classList.toggle("active", v === state.view);
+      b.classList.toggle("active", v === state.view && (!!d || v === "history"));
       b.disabled = !d && v !== "history";
     });
 
