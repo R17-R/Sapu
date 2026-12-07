@@ -1,5 +1,7 @@
 """Cross-platform helpers that isolate OS-specific operations.
 
+Draft for the future macOS/Linux builds; the app does not use this module yet.
+
 Every function accepts an optional ``platform`` argument (``"win32"``,
 ``"darwin"`` or ``"linux"``) and defaults to the current ``sys.platform``.
 Only the standard library is used.
@@ -24,6 +26,8 @@ _DARWIN_PROTECTED = [
     "/sbin",
     "/private",
     "/cores",
+    # TODO before wiring this in for macOS: external drives mount under /Volumes/<name>,
+    # so only the bare /Volumes folder should be blocked, not everything inside it.
     "/Volumes",
 ]
 
