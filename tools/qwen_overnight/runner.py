@@ -41,7 +41,7 @@ FORBIDDEN = [
     (re.compile(r"Path\.home\s*\(\s*\)"), "Path.home()"),
     (re.compile(r"expanduser\s*\("), "expanduser"),
     (re.compile(r"USERPROFILE"), "USERPROFILE"),
-    (re.compile(r"[Cc]:\\\\+Users|[Cc]:/Users"), "C:\\Users path"),
+    (re.compile(r"[Cc]:[\\/]+Users"), "C:\\Users path"),
     (re.compile(r"(?<![\w.])send2trash\s*\("), "direct send2trash call"),
     (re.compile(r"/api/browse-folder"), "/api/browse-folder"),
 ]
