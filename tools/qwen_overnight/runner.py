@@ -215,6 +215,7 @@ def run_task(task: dict, args, run_dir: Path, log: Log) -> dict:
     result = {"id": task["id"], "title": task["title"], "status": "failed", "attempts": 0, "notes": []}
     test_targets = [o for o in task["outputs"] if o.startswith("tests/")]
     think = args.think
+    carried: dict[str, str] = {}
 
     for attempt in range(1, MAX_ATTEMPTS + 1):
         result["attempts"] = attempt
@@ -243,12 +244,19 @@ def run_task(task: dict, args, run_dir: Path, log: Log) -> dict:
         log(f"  got {resp.get('eval_count', 0)} tokens in {gen_s:.0f}s")
 
         files = parse_files(text, task["outputs"])
+        # Multi-file tasks: keep files from earlier answers when this answer only resends some of them
+        for rel, content in carried.items():
+            files.setdefault(rel, content)
+        carried.update({k: v for k, v in files.items() if k in task["outputs"]})
         missing = [o for o in task["outputs"] if o not in files]
         extra = [f for f in files if f not in task["outputs"]]
         feedback = None
         if missing:
-            feedback = (f"Your answer did not contain these files in the required format: {missing}. "
-                        "Output each as `### FILE: <path>` followed by one fenced code block with the full content.")
+            have = [o for o in task["outputs"] if o in files]
+            feedback = (f"I still need these files: {missing}. "
+                        + (f"I already have {have}, so do not resend those. " if have else "")
+                        + "Output each missing file as `### FILE: <path>` followed by one fenced code block "
+                        "with the full content.")
         elif problems := screen(task, files):
             feedback = "Your code uses things that are not allowed: " + "; ".join(problems) + ". Remove them."
         if extra:
