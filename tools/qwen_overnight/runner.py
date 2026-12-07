@@ -106,8 +106,25 @@ def ollama_chat(model: str, messages: list[dict], think, num_ctx: int, timeout: 
 FILE_RE = re.compile(r"###\s*FILE:\s*`?([^\n`]+?)`?\s*\n+```[\w+-]*\n(.*?)\n```", re.S)
 
 
+HEADER_RE = re.compile(r"^###\s*FILE:\s*`?([^\n`]+?)`?\s*$", re.M)
+
+
+def _parse_unfenced(text: str) -> dict[str, str]:
+    """Headers present but no code fences: take everything up to the next header."""
+    heads = list(HEADER_RE.finditer(text))
+    out = {}
+    for i, m in enumerate(heads):
+        end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
+        body = text[m.end():end].strip("\n")
+        fenced = re.match(r"^```[\w+-]*\n(.*?)\n```\s*$", body, re.S)
+        out[m.group(1).strip().replace("\\", "/")] = fenced.group(1) if fenced else body
+    return out
+
+
 def parse_files(text: str, expected: list[str]) -> dict[str, str]:
     found = {m.group(1).strip().replace("\\", "/"): m.group(2) for m in FILE_RE.finditer(text)}
+    if not all(e in found for e in expected):
+        found.update({k: v for k, v in _parse_unfenced(text).items() if k not in found})
     if not found and len(expected) == 1:
         blocks = re.findall(r"```[\w+-]*\n(.*?)\n```", text, re.S)
         if blocks:
