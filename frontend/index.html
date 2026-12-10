@@ -9,7 +9,8 @@
   <script>
     try {
       const t = localStorage.getItem("fs-theme");
-      if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+      const dark = t === "dark" || ((t !== "light") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
     } catch (_) {}
   </script>
 </head>
@@ -39,9 +40,14 @@
         <kbd>Ctrl F</kbd>
       </label>
 
+      <button id="btn-theme" class="btn btn-outline btn-icon-only theme-toggle" title="Switch light / dark" aria-label="Switch between light and dark">
+        <svg class="ico i-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+        <svg class="ico i-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.5v1.6M8 12.9v1.6M14.5 8h-1.6M3.1 8H1.5M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1M12.6 12.6l-1.1-1.1M4.5 4.5 3.4 3.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      </button>
+
       <div class="settings-wrap">
         <button id="btn-settings" class="btn btn-outline btn-icon-only" title="Scan settings" aria-haspopup="dialog" aria-expanded="false">
-          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.5v1.8M8 12.7v1.8M14.5 8h-1.8M3.3 8H1.5M12.6 3.4l-1.3 1.3M4.7 11.3l-1.3 1.3M12.6 12.6l-1.3-1.3M4.7 4.7 3.4 3.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="10.5" cy="4.5" r="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="5.5" cy="11.5" r="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
         </button>
         <div id="settings-popover" class="popover hidden" role="dialog" aria-label="Scan settings">
           <div class="pop-section">
@@ -61,6 +67,7 @@
           <div class="pop-section pop-row">
             <span>Theme</span>
             <div class="seg" role="radiogroup" aria-label="Theme">
+              <button type="button" data-theme-choice="system">System</button>
               <button type="button" data-theme-choice="light">Light</button>
               <button type="button" data-theme-choice="dark">Dark</button>
             </div>

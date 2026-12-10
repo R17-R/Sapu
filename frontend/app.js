@@ -253,14 +253,25 @@
     };
   }
 
-  function applyTheme(theme) {
-    document.documentElement.dataset.theme = theme;
+  // Theme: "system" follows the OS; "light" / "dark" are explicit choices.
+  const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  let themeChoice = "system";
+
+  function applyTheme(choice) {
+    if (!["system", "light", "dark"].includes(choice)) choice = "system";
+    themeChoice = choice;
+    const dark = choice === "dark" || (choice === "system" && darkQuery.matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
     document.querySelectorAll("[data-theme-choice]").forEach((b) => {
-      b.classList.toggle("on", b.dataset.themeChoice === theme);
-      b.setAttribute("aria-checked", String(b.dataset.themeChoice === theme));
+      b.classList.toggle("on", b.dataset.themeChoice === choice);
+      b.setAttribute("aria-checked", String(b.dataset.themeChoice === choice));
     });
-    store("fs-theme", theme);
+    store("fs-theme", choice);
   }
+
+  darkQuery.addEventListener("change", () => {
+    if (themeChoice === "system") applyTheme("system");
+  });
 
   // ---------------------------------------------------------------- popovers
 
@@ -1375,7 +1386,10 @@
 
   // ---------------------------------------------------------------- init
 
-  applyTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+  applyTheme(recall("fs-theme") || "system");
+  document.getElementById("btn-theme").addEventListener("click", () => {
+    applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  });
   renderSidebar();
   setCenterState("empty");
   loadPresets();

@@ -9,3 +9,4 @@ build/
 dist/
 *.spec.bak
 tools/qwen_overnight/runs/
+.claude/launch.json
