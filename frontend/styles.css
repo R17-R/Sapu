@@ -9,7 +9,7 @@
   --canvas: #fafafa;
   --panel: #ffffff;
   --hover: #f4f4f5;
-  --active: #f4f4f5;
+  --active: #ececef;
   --border: #ececee;
   --border-strong: #d9d9de;
   --text: #18181b;
@@ -33,7 +33,7 @@
   --canvas: #09090b;
   --panel: #111113;
   --hover: #1a1a1d;
-  --active: #1a1a1d;
+  --active: #232327;
   --border: #222226;
   --border-strong: #34343a;
   --text: #f4f4f5;
@@ -367,7 +367,7 @@ input[type="checkbox"]:indeterminate::after { content: ""; width: 8px; height: 1
 .files-table tbody tr { height: 46px; border-bottom: 1px solid var(--border); cursor: default; }
 .files-table tbody tr:last-child { border-bottom: none; }
 .files-table tbody tr:hover { background: var(--hover); }
-.files-table tbody tr.is-active { background: var(--active); box-shadow: inset 2px 0 0 var(--ink); }
+.files-table tbody tr.is-active { background: var(--active); }
 .files-table tbody tr.is-checked td.c-name .fname { font-weight: 500; }
 .files-table td { padding: 0 12px; vertical-align: middle; }
 .files-table td.c-check { padding-left: 20px; }
