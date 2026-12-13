@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import zipfile
 import ctypes
 import os
 import sys
@@ -79,7 +80,8 @@ def test_installers_archives_temp_and_bundle_guard(tmp_path: Path):
 
     # Extracted archive alongside non-empty matching folder -> safe_to_delete
     zip_file = tmp_path / "sdk-v2.zip"
-    zip_file.write_bytes(b"PK\x03\x04")
+    with zipfile.ZipFile(zip_file, "w") as z:
+        z.writestr("lib.txt", b"content")
     _set_age_days(zip_file, 10)
     extracted = tmp_path / "sdk-v2"
     extracted.mkdir()

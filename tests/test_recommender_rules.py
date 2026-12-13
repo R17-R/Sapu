@@ -6,6 +6,7 @@ runs the real recommender.  Nothing outside tmp_path is ever touched.
 """
 from __future__ import annotations
 
+import zipfile
 import ctypes
 import os
 import sys
@@ -170,7 +171,10 @@ def test_recent_setup_exe_is_kept(tmp_path):
 # 9 + 10. already extracted archives
 # --------------------------------------------------------------------------
 def test_archive_with_extracted_sibling_is_safe_to_delete(tmp_path):
-    _write_file(tmp_path / "sdk.zip", b"zip-bytes", age_days=10)
+    with zipfile.ZipFile(tmp_path / "sdk.zip", "w") as z:
+        z.writestr("sdk/readme.txt", b"hello")
+        z.writestr("__MACOSX/sdk/._readme.txt", b"junk")
+    _set_age_days(tmp_path / "sdk.zip", 10)
     _make_dir(tmp_path / "sdk")
     _write_file(tmp_path / "sdk" / "readme.txt", b"hello", age_days=10)
 
@@ -312,3 +316,21 @@ def test_safe_items_are_sorted_first_in_the_result(tmp_path):
 
     assert ranks == sorted(ranks)
     assert set(tiers) <= set(rank)
+
+
+def test_archive_with_different_folder_contents_is_review_only(tmp_path):
+    with zipfile.ZipFile(tmp_path / "sdk.zip", "w") as z:
+        z.writestr("only-in-zip.txt", b"keep me")
+    _set_age_days(tmp_path / "sdk.zip", 10)
+    _write_file(tmp_path / "sdk" / "other.txt", b"hello", age_days=10)
+
+    item = _by_rel(_analyze(tmp_path))["sdk.zip"]
+
+    assert item["tier"] == TIER_REVIEW
+    assert "not verified" in _reasons(item)
+
+
+def test_old_untitled_pdf_is_not_a_screenshot(tmp_path):
+    _write_file(tmp_path / "Untitled design.pdf", b"%PDF", age_days=90)
+
+    assert "Old screenshot" not in _reasons(_by_rel(_analyze(tmp_path))["Untitled design.pdf"])

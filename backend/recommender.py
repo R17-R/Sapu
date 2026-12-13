@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import zipfile
 from collections import defaultdict
 from dataclasses import dataclass, asdict
 from pathlib import Path
@@ -11,8 +12,10 @@ from typing import Any
 from backend.categorizer import (
     ALL_CATEGORIES,
     CATEGORY_ARCHIVES,
+    CATEGORY_IMAGES,
     CATEGORY_INSTALLERS,
     CATEGORY_TEMP,
+    CATEGORY_VIDEOS,
     categorize_item,
 )
 from backend.config import CleanupConfig
@@ -206,6 +209,28 @@ def _archive_stem(name: str) -> str:
     return Path(lower).stem
 
 
+def _is_extracted(archive: str, folder: str) -> bool:
+    """True only if every file in the zip is in the folder with the same size."""
+    # shortcut: sizes only (no CRC), and only .zip; other formats stay "review".
+    try:
+        with zipfile.ZipFile(archive) as z:
+            entries = [i for i in z.infolist() if not i.is_dir()]
+    except (OSError, zipfile.BadZipFile):
+        return False
+    bases = (folder, os.path.dirname(folder))  # zip with or without its own top folder
+    for entry in entries:
+        parts = entry.filename.split("/")
+        if parts[0] == "__MACOSX" or parts[-1] == ".DS_Store":
+            continue
+        for base in bases:
+            path = os.path.join(base, *parts)
+            if os.path.isfile(path) and os.path.getsize(path) == entry.file_size:
+                break
+        else:
+            return False
+    return True
+
+
 def _build_folder_lookup(folders: list[FolderSummary]) -> dict[tuple[str, str], FolderSummary]:
     lookup: dict[tuple[str, str], FolderSummary] = {}
     for folder in folders:
@@ -312,9 +337,14 @@ def analyze_scan(
                 stem = _archive_stem(item.name)
                 sibling = folder_lookup.get((parent_norm, stem))
                 if sibling and not sibling.is_empty:
-                    safe_reasons.append(
-                        f"Already extracted into '{sibling.name}/' ({int(item.age_days)}d old)"
-                    )
+                    if _is_extracted(item.path, sibling.path):
+                        safe_reasons.append(
+                            f"Already extracted into '{sibling.name}/' ({int(item.age_days)}d old)"
+                        )
+                    else:
+                        review_reasons.append(
+                            f"Folder '{sibling.name}/' exists; contents not verified"
+                        )
 
             # 6. Old disk images (.iso, .img)
             if (
@@ -336,7 +366,11 @@ def analyze_scan(
                 )
 
             # 8. Old screenshots / naming clutter
-            if SCREENSHOT_RE.match(item.name) and item.age_days >= cfg.screenshot_age_days:
+            if (
+                category in (CATEGORY_IMAGES, CATEGORY_VIDEOS)
+                and SCREENSHOT_RE.match(item.name)
+                and item.age_days >= cfg.screenshot_age_days
+            ):
                 review_reasons.append(f"Old screenshot / capture ({int(item.age_days)}d old)")
 
             # 9. Large or old logs / crash dumps
