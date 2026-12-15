@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import webbrowser
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +22,8 @@ from backend.previewer import (
 from backend.recommender import analyze_scan
 from backend.scanner import scan_directory, validate_scan_path
 
-from backend.paths import resource_dir
+from backend.paths import APP_VERSION, resource_dir
+from backend.updates import RELEASES_URL, check_for_update
 
 FRONTEND_DIR = resource_dir() / "frontend"
 
@@ -74,7 +76,7 @@ class RevealRequest(BaseModel):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Sapu PC", version="0.3.0")
+    app = FastAPI(title="Sapu PC", version=APP_VERSION)
 
     if FRONTEND_DIR.exists():
         app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
@@ -89,6 +91,22 @@ def create_app() -> FastAPI:
     @app.get("/api/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/api/version")
+    def version() -> dict[str, str]:
+        return {"version": APP_VERSION}
+
+    @app.get("/api/update-check")
+    def update_check() -> dict[str, Any]:
+        try:
+            return check_for_update(APP_VERSION)
+        except Exception as exc:  # network down, rate limit, bad JSON
+            raise HTTPException(status_code=502, detail="Couldn't reach GitHub to check.") from exc
+
+    @app.post("/api/open-releases")
+    def open_releases() -> dict[str, bool]:
+        webbrowser.open(RELEASES_URL)
+        return {"ok": True}
 
     @app.get("/api/presets")
     def presets() -> dict[str, Any]:

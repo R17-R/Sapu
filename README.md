@@ -9,7 +9,7 @@ A Windows desktop app for scanning folders like `C:\download` or `Downloads`, ca
 - **Smart Categorization**: Installers, Archives & Disk Images, Temp & Partial Downloads, Documents, Images, Videos, Audio, Code & Data, and Subfolders.
 - **Transparent Recommendations**:
   - **Safe to Delete**: Abandoned partial downloads (`.crdownload`, `.part`, `.tmp`), 0-byte files, installers > 30 days, exact SHA-256 duplicates, and `.zip` archives > 7 days whose files are all in the extracted folder.
-  - **Review Recommended**: Large & stale files (> 100 MB & > 90 days), old `.iso`/`.img` disk images, old screenshot clutter, large/old logs, empty folders, and executables inside portable app bundles.
+  - **Review Recommended**: Large & stale files or whole folders (> 100 MB & > 90 days untouched), old `.iso`/`.img` disk images, old screenshot clutter, large/old logs, empty folders (except inside code projects), and executables inside portable app bundles.
   - **Keep**: Recent files (< 7 days) and clean documents/media.
 - **3-Stage Exact Duplicate Detection**: Byte size → partial SHA-256 (first/last 4 KB) → full SHA-256.
 - **Auto-Organize**: Preview and move top-level files into category subfolders (`_Documents`, `_Images`, etc.) without overwriting existing files.

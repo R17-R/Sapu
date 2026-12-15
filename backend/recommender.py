@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import time
 import zipfile
 from collections import defaultdict
 from dataclasses import dataclass, asdict
@@ -12,6 +13,7 @@ from typing import Any
 from backend.categorizer import (
     ALL_CATEGORIES,
     CATEGORY_ARCHIVES,
+    CATEGORY_FOLDERS,
     CATEGORY_IMAGES,
     CATEGORY_INSTALLERS,
     CATEGORY_TEMP,
@@ -52,6 +54,9 @@ PROJECT_MARKERS = {
     "setup.py",
     "pom.xml",
     "build.gradle",
+    "build.gradle.kts",
+    "settings.gradle",
+    "settings.gradle.kts",
 }
 
 
@@ -258,6 +263,39 @@ def _detect_bundle_dirs(items: list[ScannedItem]) -> set[str]:
     return bundle_dirs
 
 
+def _inside(path: str, dirs: set[str], root_norm: str) -> bool:
+    """True if `path` or any folder above it (below the scan root) is in `dirs`."""
+    p = os.path.normcase(path)
+    while len(p) > len(root_norm) and p != root_norm:
+        if p in dirs:
+            return True
+        p = os.path.dirname(p)
+    return False
+
+
+def _stale_dirs(
+    items: list[ScannedItem], root_norm: str, min_bytes: int, stale_days: int
+) -> tuple[dict[str, tuple[int, int, float]], set[str]]:
+    """Folders whose files are all untouched for `stale_days` and total >= `min_bytes`.
+
+    Returns ({folder: (bytes, files, youngest_age_days)}, topmost folders only).
+    """
+    stats: dict[str, list[float]] = {}
+    for it in items:
+        if it.is_dir:
+            continue
+        d = os.path.normcase(it.parent_dir)
+        while len(d) > len(root_norm) and d != root_norm:
+            s = stats.setdefault(d, [0, 0, float("inf")])
+            s[0] += it.size_bytes
+            s[1] += 1
+            s[2] = min(s[2], it.age_days)
+            d = os.path.dirname(d)
+    stale = {d: (int(s[0]), int(s[1]), s[2]) for d, s in stats.items() if s[0] >= min_bytes and s[2] >= stale_days}
+    top = {d for d in stale if os.path.dirname(d) not in stale}
+    return stale, top
+
+
 def analyze_scan(
     scan_result: ScanResult,
     config: CleanupConfig | None = None,
@@ -275,6 +313,9 @@ def analyze_scan(
     root_norm = os.path.normcase(scan_result.root_path)
 
     large_threshold_bytes = cfg.large_file_mb * 1024 * 1024
+    stale_dirs, top_stale_dirs = _stale_dirs(
+        scan_result.items, root_norm, large_threshold_bytes, cfg.stale_file_age_days
+    )
     log_threshold_bytes = cfg.log_size_mb * 1024 * 1024
     partial_min_days = cfg.partial_age_hours / 24.0
 
@@ -289,7 +330,9 @@ def analyze_scan(
 
         if item.is_dir:
             if item.child_file_count == 0 and item.child_dir_count == 0:
-                review_reasons.append("Empty folder (0 files)")
+                # Empty folders are normal inside a code project (build output etc.).
+                if not _inside(item.path, bundle_dirs, root_norm):
+                    review_reasons.append("Empty folder (0 files)")
         else:
             name_lower = item.name.lower()
             parent_norm = os.path.normcase(item.parent_dir)
@@ -360,6 +403,7 @@ def analyze_scan(
                 item.size_bytes >= large_threshold_bytes
                 and item.age_days >= cfg.stale_file_age_days
                 and not in_bundle_dir
+                and parent_norm not in stale_dirs  # the folder is flagged as one row instead
             ):
                 review_reasons.append(
                     f"Large & stale ({_format_size(item.size_bytes)}, {int(item.age_days)}d untouched)"
@@ -425,12 +469,47 @@ def analyze_scan(
             )
         )
 
+    # One "review" row per old, large folder. Its files stay listed but unflagged, so the
+    # folder is not counted twice in totals or categories (see `rollups` below).
+    now = time.time()
+    rollups: list[AnalyzedItem] = []
+    for folder in scan_result.folders:
+        key = os.path.normcase(folder.path)
+        if key not in top_stale_dirs:
+            continue
+        size, files, age = stale_dirs[key]
+        rollups.append(
+            AnalyzedItem(
+                path=folder.path,
+                rel_path=folder.rel_path,
+                name=folder.name,
+                parent_dir=os.path.dirname(folder.path),
+                is_dir=True,
+                size_bytes=size,
+                created_ts=now - age * 86400,
+                modified_ts=now - age * 86400,
+                effective_ts=now - age * 86400,
+                age_days=round(age, 2),
+                extension="",
+                depth=folder.depth,
+                is_hidden=False,
+                child_file_count=folder.file_count,
+                child_dir_count=folder.dir_count,
+                category=CATEGORY_FOLDERS,
+                tier=TIER_REVIEW,
+                reasons=[f"Large & stale folder ({_format_size(size)}, {files} files, {int(age)}d untouched)"],
+            )
+        )
+    rollup_ids = {id(r) for r in rollups}
+    analyzed.extend(rollups)
+
     # Sort default view: Safe to Delete first, then Review, then Keep; largest first within each tier
     tier_rank = {TIER_SAFE_DELETE: 0, TIER_REVIEW: 1, TIER_KEEP: 2}
     analyzed.sort(key=lambda a: (tier_rank.get(a.tier, 9), -a.size_bytes, a.rel_path.lower()))
 
     # Build aggregations
-    total_size = sum(a.size_bytes for a in analyzed)
+    counted = [a for a in analyzed if id(a) not in rollup_ids]
+    total_size = sum(a.size_bytes for a in counted)
     safe_items = [a for a in analyzed if a.tier == TIER_SAFE_DELETE]
     review_items = [a for a in analyzed if a.tier == TIER_REVIEW]
     keep_items = [a for a in analyzed if a.tier == TIER_KEEP]
@@ -445,7 +524,7 @@ def analyze_scan(
         }
         for cat in ALL_CATEGORIES
     }
-    for a in analyzed:
+    for a in counted:
         entry = cat_map[a.category]
         entry["count"] += 1
         entry["size_bytes"] += a.size_bytes

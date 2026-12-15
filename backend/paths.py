@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Sapu PC"
+APP_VERSION = "0.3.1"
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 

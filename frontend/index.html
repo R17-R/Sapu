@@ -72,6 +72,11 @@
               <button type="button" data-theme-choice="dark">Dark</button>
             </div>
           </div>
+          <div class="pop-section update-row">
+            <span id="app-version" class="muted">Sapu PC</span>
+            <button id="btn-update" type="button" class="link-btn">Check for updates</button>
+            <span id="update-msg" class="muted"></span>
+          </div>
           <div class="pop-footer">
             <button id="btn-apply-rescan" class="btn btn-primary btn-sm">Apply and rescan</button>
           </div>
@@ -85,6 +90,7 @@
       <nav class="sidebar" id="sidebar" aria-label="Views">
         <div class="side-label">Views</div>
         <button class="nav-item active" data-view="all"><span class="dot dot-none"></span><span class="nav-name">All files</span><span class="nav-count" id="count-all"></span></button>
+        <button class="nav-item" data-view="largest"><span class="dot dot-none"></span><span class="nav-name">Largest</span><span class="nav-count"></span></button>
         <button class="nav-item" data-view="unneeded"><span class="dot dot-red"></span><span class="nav-name">Likely unneeded</span><span class="nav-count" id="count-unneeded"></span></button>
         <button class="nav-item" data-view="review"><span class="dot dot-amber"></span><span class="nav-name">Worth a look</span><span class="nav-count" id="count-review"></span></button>
         <button class="nav-item" data-view="duplicates"><span class="dot dot-none"></span><span class="nav-name">Duplicates</span><span class="nav-count" id="count-duplicates"></span></button>

@@ -64,6 +64,7 @@ def _sapu_safety(monkeypatch, tmp_path_factory):
     monkeypatch.setattr(cleaner, "DEFAULT_HISTORY_PATH", sandbox / "cleanup_history.json")
     monkeypatch.setattr(previewer, "DEFAULT_PREVIEW_CACHE_DIR", sandbox / "preview_cache")
     monkeypatch.setattr(main.subprocess, "Popen", _NoProcess)
+    monkeypatch.setattr(main.webbrowser, "open", lambda *a, **k: True)
     if hasattr(os, "startfile"):
         monkeypatch.setattr(os, "startfile", lambda *a, **k: None)
     try:

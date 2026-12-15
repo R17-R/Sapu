@@ -8,7 +8,7 @@
     itemByPath: new Map(),
     itemByRel: new Map(),
     selected: new Set(),
-    view: "all", // all | unneeded | review | duplicates | folders | history
+    view: "all", // all | largest | unneeded | review | duplicates | folders | history
     category: null,
     query: "",
     sort: { key: "recommended", dir: 1 },
@@ -219,6 +219,8 @@
     if (/^Old executable/.test(r)) return "Old program — may be a portable app";
     if ((m = r.match(/^Already extracted into '(.+?)'/))) return `Already extracted into ${m[1]}`;
     if (/^Old disk image/.test(r)) return "Old disk image";
+    if (/^Large & stale folder/.test(r)) return "Whole folder untouched";
+    if (/^Folder '.+' exists; contents not verified/.test(r)) return "Folder exists, not checked";
     if (/^Large & stale/.test(r)) return "Large & untouched";
     if (/^Old screenshot/.test(r)) return "Old screenshot";
     if (/^Log \/ crash dump/.test(r)) return "Old log file";
@@ -467,7 +469,7 @@
       .join("");
   }
 
-  const isFileView = (v) => v === "all" || v === "unneeded" || v === "review";
+  const isFileView = (v) => v === "all" || v === "largest" || v === "unneeded" || v === "review";
 
   function renderMain() {
     if (state.view === "history") {
@@ -543,6 +545,7 @@
     const d = state.scanData;
     const q = state.query;
     let items = d.items.filter((it) => {
+      if (state.view === "largest" && it.is_dir) return false;
       if (state.view === "unneeded" && it.tier !== "safe_to_delete") return false;
       if (state.view === "review" && it.tier !== "review") return false;
       if (state.category && it.category !== state.category) return false;
@@ -1080,6 +1083,14 @@
   // ---------------------------------------------------------------- view switching
 
   function setView(view) {
+    // "Largest" is the normal list sorted by size; put the user's own sort back when leaving it.
+    if (view === "largest") {
+      if (!state.prevSort) state.prevSort = state.sort;
+      state.sort = { key: "size", dir: -1 };
+    } else if (state.prevSort) {
+      state.sort = state.prevSort;
+      state.prevSort = null;
+    }
     state.view = view;
     if (!isFileView(view) && view !== "duplicates") state.category = null;
     state.lastCheckedIndex = null;
@@ -1386,6 +1397,30 @@
 
   // ---------------------------------------------------------------- init
 
+  api("/api/version").then((v) => { $("app-version").textContent = `Sapu PC v${v.version}`; }).catch(() => {});
+  const updBtn = $("btn-update");
+  const updMsg = $("update-msg");
+  updBtn.addEventListener("click", async () => {
+    if (updBtn.dataset.mode === "open") {
+      api("/api/open-releases", "POST").catch((e) => showToast(e.message, "error"));
+      return;
+    }
+    updBtn.disabled = true;
+    updMsg.textContent = "Checking…";
+    try {
+      const r = await api("/api/update-check");
+      if (r.newer) {
+        updMsg.textContent = `v${r.latest} is out.`;
+        updBtn.textContent = "Download";
+        updBtn.dataset.mode = "open";
+      } else {
+        updMsg.textContent = "You're up to date.";
+      }
+    } catch (e) {
+      updMsg.textContent = e.message;
+    }
+    updBtn.disabled = false;
+  });
   applyTheme(recall("fs-theme") || "system");
   document.getElementById("btn-theme").addEventListener("click", () => {
     applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");

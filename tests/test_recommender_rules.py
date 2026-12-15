@@ -334,3 +334,57 @@ def test_old_untitled_pdf_is_not_a_screenshot(tmp_path):
     _write_file(tmp_path / "Untitled design.pdf", b"%PDF", age_days=90)
 
     assert "Old screenshot" not in _reasons(_by_rel(_analyze(tmp_path))["Untitled design.pdf"])
+
+
+# --------------------------------------------------------------------------
+# stale folders are one row; empty folders inside projects are ignored
+# --------------------------------------------------------------------------
+def _big_old_folder(tmp_path: Path, age_days: float = 200) -> Path:
+    folder = _make_dir(tmp_path / "old-footage", age_days=age_days)
+    for name in ("a.bin", "b.bin"):
+        _write_file(folder / name, name.encode() * 1_100_000, age_days=age_days)
+    return folder
+
+
+def test_old_big_folder_is_flagged_once_not_per_file(tmp_path):
+    _big_old_folder(tmp_path)
+    cfg = CleanupConfig(recursive=True, large_file_mb=1)
+    items = _by_rel(_analyze(tmp_path, cfg))
+
+    assert items["old-footage"]["tier"] == TIER_REVIEW
+    assert "Large & stale folder" in _reasons(items["old-footage"])
+    assert "2 files" in _reasons(items["old-footage"])
+    for name in ("a.bin", "b.bin"):  # the files are not also listed one by one
+        assert items[f"old-footage/{name}"]["tier"] == TIER_KEEP
+
+
+def test_folder_with_one_recent_file_is_not_flagged(tmp_path):
+    folder = _big_old_folder(tmp_path)
+    _write_file(folder / "new.txt", b"hi", age_days=1)
+    cfg = CleanupConfig(recursive=True, large_file_mb=1)
+    items = _by_rel(_analyze(tmp_path, cfg))
+
+    assert "old-footage" not in items  # no folder row
+    assert items["old-footage/a.bin"]["tier"] == TIER_REVIEW  # files still flagged
+
+
+def test_only_the_topmost_stale_folder_is_flagged(tmp_path):
+    outer = _big_old_folder(tmp_path)
+    inner = _make_dir(outer / "inner", age_days=200)
+    _write_file(inner / "c.bin", b"c" * 1_100_000, age_days=200)
+    cfg = CleanupConfig(recursive=True, large_file_mb=1)
+    items = _by_rel(_analyze(tmp_path, cfg))
+
+    assert "Large & stale folder" in _reasons(items["old-footage"])
+    assert "old-footage/inner" not in items  # no second row for the nested folder
+
+
+def test_empty_folder_inside_a_project_is_ignored(tmp_path):
+    project = _make_dir(tmp_path / "app", age_days=90)
+    _write_file(project / "build.gradle.kts", b"", age_days=90)
+    _make_dir(project / "build" / "out", age_days=90)
+    _make_dir(tmp_path / "plain-empty", age_days=90)
+    items = _by_rel(_analyze(tmp_path))
+
+    assert items["app/build/out"]["tier"] == TIER_KEEP
+    assert items["plain-empty"]["tier"] == TIER_REVIEW
